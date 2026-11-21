@@ -5,6 +5,38 @@
 ## Openbox Pipemenu to display system stats/info
 ## Modificado por Rapoelho, para ser um utilitário para exibir as informações do sistema
 
+get_machine_model() {
+    local dmi="/sys/devices/virtual/dmi/id"
+    local vendor name version result
+
+    # Lê os arquivos removendo espaços extras nas pontas
+    vendor=$(<"$dmi/sys_vendor")
+    name=$(<"$dmi/product_name")
+    version=$(<"$dmi/product_version")
+
+    # Lista de strings genéricas/inúteis gravadas por fabricantes
+    local lixo="^(To Be Filled By O\.E\.M\.|Not Specified|System Product Name|System Version|Type1ProductConfigId|Default string|None|1\.0|1\.2|0\.1)$"
+
+    [[ "$vendor" =~ $lixo ]] && vendor=""
+    [[ "$name" =~ $lixo ]] && name=""
+    [[ "$version" =~ $lixo ]] && version=""
+
+    # Trata o caso específico da Lenovo (onde o nome real fica em product_version)
+    if [[ "${vendor,,}" == *"lenovo"* && -n "$version" ]]; then
+        result="$vendor $version ($name)"
+    else
+        result="$vendor $name"
+        # Adiciona a versão apenas se ela não for repetida no nome
+        if [[ -n "$version" && "$name" != *"$version"* ]]; then
+            result="$result $version"
+        fi
+    fi
+
+    # Limpa espaços duplos e imprime o resultado (ou fallback)
+    result=$(echo "$result" | xargs)
+    echo "${result:-N/A}"
+}
+
 pipemenu () {
 	MENUS_LIBDIR="$HOME/.config/openbox/"
 	# shellcheck source=/dev/null
@@ -13,18 +45,19 @@ pipemenu () {
 		exit 1
 	fi
 
-menuStart
-menuSeparator " $USER@$HOSTNAME  |   $(date +'%I:%M %p, %b %d %G')"
-menuItem "  OS         :  $distro ∙ $os ∙ $machine" 'echo'
-menuItem "  KERNEL     :  $kernel" 'echo'
-menuItem "  CPU        :  $cpu" 'echo'
-menuItem "  MEMORY     :  $m_used ∙ $m_free ∙ $m_total" 'echo'
-menuItem "  SWAP       :  $s_used ∙ $s_free ∙ $s_total ∙ $swappiness" 'echo'
-menuItem "  INIT       :  $init" 'echo'
-menuItem "  BATTERY    :  $b_perc ∙ $b_stat ∙ Capacity, $b_cap" 'echo'
-menuItem "  BACKLIGHT  :  $backlight" 'echo'
-menuItem "  UPTIME     :  $uptime" 'echo'
-menuEnd
+    menuStart
+	menuSeparator " $USER@$HOSTNAME  |   `date +'%I:%M %p, %b %d %G'`"
+
+	menuItem "  OS         :  $distro [$os $kernel | $machine]" 'echo'
+	menuItem "  HOST       :  $host" 'echo'
+	menuItem "   CPU        : $cpu" 'echo'
+	menuItem "  MEMORY     :  $m_used [$m_total]" 'echo'
+	menuItem "  SWAP       :  $s_used [$s_total | $swappiness]" 'echo'
+	menuItem "  INIT       :  $init" 'echo'
+	menuItem "󰁹   BATTERY    :  $bat" 'echo'
+	menuItem "  BACKLIGHT  :  $backlight" 'echo'
+	menuItem "  UPTIME     :  $uptime" 'echo'
+    menuEnd
 }
 
 ##-- OS ------------------------
@@ -38,6 +71,7 @@ kernel=$(uname -sr)
 
 ##-- MACHINE ------------------------
 machine=$(uname -m)
+host=$(get_machine_model)
 
 ##-- CPU ------------------------
 cpu=$(cat /proc/cpuinfo | grep 'model name' | cut -d':' -f2 | head -n1)
@@ -57,9 +91,7 @@ swappiness="$(cat /proc/sys/vm/swappiness)"
 init=$(cat /proc/1/comm)
 
 ##-- BATTERY ------------------------
-b_stat=$(acpi -b | grep Battery | cut -d' ' -f3 | tr -d ,)
-b_perc=$(acpi -b | grep Battery | cut -d' ' -f4 | tr -d ,)
-b_cap=$(acpi -i | tail -n1 | cut -d'=' -f2 | tr -d "[:blank:]")
+bat=$(nippy-battery)
 
 ##-- BACKLIGHT ------------------------
 backlight=$(brightnessctl | grep "Current" | awk -F '(' '{print $2}' | cut -d ")" -f1)
@@ -72,14 +104,14 @@ uptime=$(uptime -p | sed 's/^up //')
 if [[ "$1" == "--pipe" ]]; then
 	pipemenu
 else
-    echo -e "\n $USER@$HOSTNAME |   It's $(date +'%I:%M %p on %d %b %G') \n"
-    echo "  OS         :  $distro ∙ $os ∙ $machine"
-    echo "  KERNEL     :  $kernel"
-    echo "  CPU        : $cpu "
-    echo "  MEMORY     :  $m_used ∙ $m_free ∙ $m_total"
-    echo "  SWAP       :  $s_used ∙ $s_free ∙ $s_total ∙ $swappiness"
+    echo -e "\n $USER@$HOSTNAME |   It's `date +'%I:%M %p on %d %b %G'` \n"
+    echo "  OS         :  $distro [$os $kernel | $machine]"
+    echo "  HOST       :  $host" 
+    echo "  CPU        : $cpu"
+    echo "  MEMORY     :  $m_used [$m_total]"
+    echo "  SWAP       :  $s_used [$s_total | $swappiness]"
     echo "  INIT       :  $init"
-    echo "  BATTERY    :  $b_perc ∙ $b_stat ∙ Capacity, $b_cap"
+    echo "󰁹  BATTERY    :  $bat" 
     echo "  BACKLIGHT  :  $backlight"
     echo -e "\n  UPTIME     :  $uptime\n"
 fi

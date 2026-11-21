@@ -60,7 +60,7 @@ our $CONFIG = {
                                                           "/usr/share/applications/kde4",
                                                           "$ENV{HOME}/.local/share/applications",
                                                         ],
-                             keep_unknown_categories => 1,
+                             keep_unknown_categories => 0,
                              skip_entry              => undef,
                              skip_filename_re        => undef,
                              substitutions           => undef,
@@ -70,6 +70,6 @@ our $CONFIG = {
                            },
   "locale_support"      => 1,
   "missing_icon"        => "gtk-missing-image",
-  "terminal"            => "xterm",
+  "terminal"            => "alacritty",
   "VERSION"             => 0.93,
 }

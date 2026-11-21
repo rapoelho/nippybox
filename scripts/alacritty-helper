@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ $# -eq 0 ]; then
+    exec alacritty
+else
+    exec alacritty --hold -e "$@"
+fi

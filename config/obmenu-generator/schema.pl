@@ -30,11 +30,12 @@ my $editor = $CONFIG->{editor};
 our $SCHEMA = [
 
     #          COMMAND                 LABEL              ICON
+    {item => ['rofi-launcher run',            'Run command',  'system-run']},
+    {sep},
     {item => ['xdg-open .',       'File Manager', 'system-file-manager']},
     {item => ['alacritty',            'Terminal',     'utilities-terminal']},
     {item => ['xdg-open http://', 'Web Browser',  'web-browser']},
-    {item => ['rofi-launcher run',            'Run command',  'system-run']},
-
+    
     {sep => 'Categories'},
 
     #          NAME            LABEL                ICON
@@ -58,10 +59,11 @@ our $SCHEMA = [
 
     {beg => ['Settings', 'applications-engineering']},
 		{sep => 'Desktop Settings'},
-		{item => ['lxappearance',       'Appearance Settings', 'org.xfce.settings.appearance']},
+		#~ {item => ['lxappearance',       'Appearance Settings', 'org.xfce.settings.appearance']},
 		{item => ['rofi-wal', 'Change Wallpaper', 'desktop']},
 		{pipe => ['nippy-compositor pipe', 'Compositor', 'org.xfce.xfwm4-tweaks']},
-		
+		{pipe => ['nippy-redshift --pipe', 'Redshift', 'redshift']},
+		{sep},
 		{beg => ['Openbox', 'openbox']},
 			{item => ['openbox --reconfigure',               'Reconfigure Openbox', 'openbox']},
 			{item => ['openbox --restart',               'Restart Openbox', 'openbox']},
@@ -94,7 +96,7 @@ our $SCHEMA = [
 		#~ {item => ['', 'Power Settings']},
 		#~ {item => ['', 'Settings Manager']}, 
     {end => undef},
-
+    {pipe => ['nippy-sysinfo --pipe', 'System Info', 'system']},
     {sep => undef},
     {item => ['betterlockscreen --lock', 'Lock', 'system-lock-screen']},
     {item => ['rofi-powermenu', 'Exit', 'application-exit']}

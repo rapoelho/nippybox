@@ -1,0 +1,233 @@
+#!/bin/bash
+
+configFile="$HOME/.config/nippybox/config"
+panel=""
+
+# ==========================================
+# VARIÁVEIS GLOBAIS (No topo do seu script)
+# ==========================================
+STRUT_PID_FILE="/tmp/openbox-auto-strut.pid"
+MARGIN_TOL="${MARGIN_TOL:-15}"   # Tolerância de distância da borda (px)
+MARGIN_EXTRA="${MARGIN_EXTRA:-8}" # Espaço extra (gap) após a barra (px)
+
+# ==========================================
+# FUNÇÕES DE MARGEM DINÂMICA (STRUTS)
+# ==========================================
+cleanMargins() {
+    if [ -f "$STRUT_PID_FILE" ]; then
+        kill "$(cat "$STRUT_PID_FILE")" 2>/dev/null
+        rm -f "$STRUT_PID_FILE"
+    fi
+}
+
+applyMargins() {
+    cleanMargins
+    # Pequena pausa para garantir que a barra já foi mapeada no X11
+    sleep 0.4
+
+    MARGIN_TOL="$MARGIN_TOL" MARGIN_EXTRA="$MARGIN_EXTRA" python3 - << 'EOF' &
+import os, re, signal, subprocess
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk, Gdk
+import cairo
+
+signal.signal(signal.SIGTERM, lambda *_: Gtk.main_quit())
+signal.signal(signal.SIGINT, lambda *_: Gtk.main_quit())
+
+tol = int(os.environ.get("MARGIN_TOL", 15))
+extra = int(os.environ.get("MARGIN_EXTRA", 0))
+
+mon = Gdk.Display.get_default().get_primary_monitor()
+geom = mon.get_geometry() if mon else Gdk.Rectangle()
+scr_w, scr_h = (geom.width or 1366), (geom.height or 768)
+
+tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
+win_ids = re.findall(r'^\s*(0x[0-9a-fA-F]+)\s+"([^"]*)":\s+\("([^"]*)"', tree, re.MULTILINE)
+
+struts = [0] * 12
+found = False
+
+for wid, title, wm_class in win_ids:
+    if title == "openbox-strut-ghost":
+        continue
+
+    info = subprocess.check_output(["xwininfo", "-id", wid], text=True)
+    if "Map State: IsViewable" not in info:
+        continue
+
+    props = subprocess.check_output(["xprop", "-id", wid, "_NET_WM_WINDOW_TYPE"], text=True)
+    if "_NET_WM_WINDOW_TYPE_DOCK" not in props and not any(
+        k in (title + wm_class).lower() for k in ["eww", "polybar", "xmobar", "tint2"]
+    ):
+        continue
+
+    x = int(re.search(r'Absolute upper-left X:\s+(-?\d+)', info).group(1))
+    y = int(re.search(r'Absolute upper-left Y:\s+(-?\d+)', info).group(1))
+    w = int(re.search(r'Width:\s+(\d+)', info).group(1))
+    h = int(re.search(r'Height:\s+(\d+)', info).group(1))
+
+    if w >= scr_w and h >= scr_h:
+        continue
+
+    if h > w:  # Barra Vertical
+        if x <= tol:
+            struts[0] = max(struts[0], x + w + extra)
+            struts[4], struts[5] = 0, scr_h - 1
+            found = True
+        elif x + w >= scr_w - tol:
+            struts[1] = max(struts[1], (scr_w - x) + extra)
+            struts[6], struts[7] = 0, scr_h - 1
+            found = True
+    else:      # Barra Horizontal
+        if y <= tol:
+            struts[2] = max(struts[2], y + h + extra)
+            struts[8], struts[9] = 0, scr_w - 1
+            found = True
+        elif y + h >= scr_h - tol:
+            struts[3] = max(struts[3], (scr_h - y) + extra)
+            struts[10], struts[11] = 0, scr_w - 1
+            found = True
+
+if not found:
+    exit(0)
+
+win = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+win.set_title("openbox-strut-ghost")
+win.set_decorated(False)
+win.set_skip_taskbar_hint(True)
+win.set_skip_pager_hint(True)
+win.set_accept_focus(False)
+win.set_type_hint(Gdk.WindowTypeHint.DOCK)
+win.set_default_size(1, 1)
+win.move(0, 0)
+
+visual = win.get_screen().get_rgba_visual()
+if visual:
+    win.set_visual(visual)
+win.set_app_paintable(True)
+win.connect("draw", lambda w, cr: (cr.set_source_rgba(0, 0, 0, 0), cr.set_operator(cairo.OPERATOR_SOURCE), cr.paint(), False)[-1])
+
+def on_realize(widget):
+    gdk_win = widget.get_window()
+    gdk_win.input_shape_combine_region(cairo.Region(), 0, 0)
+    prop = Gdk.Atom.intern("_NET_WM_STRUT_PARTIAL", False)
+    ctype = Gdk.Atom.intern("CARDINAL", False)
+    Gdk.property_change(gdk_win, prop, ctype, 32, Gdk.PropMode.REPLACE, struts)
+
+win.connect("realize", on_realize)
+win.show_all()
+Gtk.main()
+EOF
+    echo $! > "$STRUT_PID_FILE"
+}
+
+
+if [ ! -e "$configFile" ]; then
+	echo "[WARNING] Configuration File Not Found!" >&2
+	exit 1
+fi
+
+# shellcheck source=/dev/null
+source "$configFile"
+
+killPanel () {
+	cleanMargins
+	if [[ $(pidof polybar) ]]; then
+			killall polybar
+	fi
+	
+	if [[ $(pidof eww) ]]; then
+			killall eww
+	fi
+}
+
+setPanel () {
+	cleanMargins
+	if [[ "$1" == "simple" ]]; then
+		sed -i 's|^panel=.*|panel=polybar|' "$configFile"
+		runPanel simple
+		applyMargins
+	elif [[ "$1" == "modern" ]]; then
+		sed -i 's|^panel=.*|panel=polybar|' "$configFile"
+		runPanel modern
+		applyMargins
+	else
+		echo "ERROR: Invalid Panel"
+	fi
+}
+
+runPanel () {
+	killPanel
+	if [[ "$1" == "simple" ]]; then
+		polybar
+		applyMargins
+	elif [[ "$1" == "modern" ]]; then	
+		eww open bar
+		applyMargins
+	else
+		echo "ERROR: Invalid Panel"
+	fi
+}
+
+startPanel () {
+	killPanel
+	if [[ "$panel" == "polybar" ]]; then
+		polybar
+		applyMargins
+	elif [[ "$panel" == "eww" ]]; then	
+		eww open bar
+		applyMargins
+	else
+		echo "ERROR: Invalid Panel"
+	fi
+}
+
+
+
+pipemenu () {
+	MENUS_LIBDIR="$HOME/.config/openbox/"
+	# shellcheck source=/dev/null
+	source "$HOME/.config/nippybox/config"
+
+	# shellcheck source=/dev/null
+	if ! . "$MENUS_LIBDIR/pipebase.cfg" 2> /dev/null; then
+		echo "Error: Failed to locate pipebase.cfg in $MENUS_LIBDIR" >&2
+		exit 1
+	fi
+	
+	menuStart
+		if [[ "$panel" == "polybar" ]]; then
+			menuSeparator 'Using Polybar (Simple)'
+			menuItem "Set Eww as default" "$0 set modern"
+		else
+			menuSeparator 'Using Eww (Modern)'
+			menuItem "Set Polybar as default" "$0 set simple"
+		fi
+		
+		if [[ $(pidof polybar) ]]; then
+			menuItem "Use Eww temporarily" "$0 run modern"
+		elif [[ $(pidof eww) ]]; then
+			menuItem "Use Polybar temporarily" "$0 run simple"
+		fi
+		menuSeparator 'Settings'
+		menuItem 'Restart Panel' "$0 start"
+	menuEnd
+}
+
+
+if [[ "$1" == "set" ]]; then
+	setPanel "$2"
+elif [[ "$1" == "info" ]]; then
+	echo -e "## Panel in use: $panel"
+elif [[ "$1" == "run" ]]; then
+	runPanel "$2"
+elif [[ "$1" == "start" ]]; then
+	startPanel
+elif [[ "$1" == "stop" ]]; then
+	killPanel
+elif [[ "$1" == "pipe" ]]; then
+	pipemenu
+fi
+
+exit 0

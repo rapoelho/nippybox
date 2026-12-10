@@ -2,6 +2,9 @@
 compositor=picom
 wallpaper="/home/rapoelho/Imagens/Wallpapers/Autumn Countryside Landscape.jpg"
 
+# === PANEL ===
+panel=eww
+
 # === WALLPAPER ===
 imageRofiFocus=true
 

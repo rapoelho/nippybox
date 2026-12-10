@@ -2,6 +2,7 @@
 import sys
 import os
 import re
+import time
 from PIL import Image
 
 ## Lista dos arquivos de configurações
@@ -21,6 +22,10 @@ CONFIG_FILES = {
     "openbox": {
         "path": os.path.expanduser("~/.themes/nippybox/openbox-3/themerc"),
         "separator": " "
+    },
+    "eww": {
+        "path": os.path.expanduser("~/.config/eww/nippy-colors.scss"),
+        "separator": ": "
     }
 }
 
@@ -156,7 +161,27 @@ def update_system_files(shades, winner):
             for tag, hex_color in TEMPLATE_MAP.items():
                 content = content.replace(tag, hex_color)
 
-        # 2. Tratamento tradicional em linha para a Polybar (Não precisa de template separado)
+        # 2. Eww: gera o SCSS com os shades do wallpaper
+        elif app_name == "eww":
+            eww_dir = os.path.dirname(real_path)
+            if not os.path.isdir(eww_dir):
+                print(f"[!] Eww config not found at: {eww_dir}")
+                continue
+
+            # ASCII only: eww prepends @charset when the file has non-ASCII,
+            # and the grass compiler used by eww rejects that rule.
+            content = "// Gerado automaticamente pelo nippy-colorizer. Nao edite.\n"
+            for num in range(1, 9):
+                content += f"$shade{num}: #{shades[str(num)]};\n"
+
+            tmp_path = f"{real_path}.tmp"
+            with open(tmp_path, "w") as f:
+                f.write(content)
+            os.replace(tmp_path, real_path)
+            print(f"[+] Colors successfully injected into {app_name}.")
+            continue
+
+        # 3. Tratamento tradicional em linha para a Polybar (Não precisa de template separado)
         else:
             if not os.path.exists(real_path):
                 print(f"[!] Polybar file not found at: {real_path}")
@@ -186,6 +211,12 @@ def update_system_files(shades, winner):
     theme_name = f"Catppuccin-{accent}-Dark"
 
     os.system(f"nippy-settings-set Gtk/ThemeName \"{theme_name}\"")
+
+    # Recarrega o Eww para aplicar a paleta gerada (se estiver rodando)
+    for _ in range(3):
+        if os.system("eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1") == 0:
+            break
+        time.sleep(0.3)
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

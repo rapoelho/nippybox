@@ -1,0 +1,823 @@
+// Catppuccin Mocha - https://catppuccin.com/palette
+// IMPORTANTE: mantenha este arquivo em ASCII puro. O eww injeta @charset
+// ao encontrar caracteres nao-ASCII, e o compilador grass rejeita isso.
+// Os acentos decorativos vem do wallpaper via nippy-colorizer.
+@import "nippy-colors";
+
+/* Acentos estaticos (sem uso no momento) */
+$rosewater: #f5e0dc;
+$flamingo: #f2cdcd;
+$pink: #f5c2e7;
+$maroon: #eba0ac;
+$peach: #fab387;
+$sky: #89dceb;
+
+/* Status fixos */
+$red: #f38ba8;
+$yellow: #f9e2af;
+$green: #a6e3a1;
+
+/* Neutros fixos */
+$text: #cdd6f4;
+$subtext1: #bac2de;
+$subtext0: #a6adc8;
+$overlay2: #9399b2;
+$overlay1: #7f849c;
+$overlay0: #6c7086;
+$surface2: #585b70;
+$surface1: #45475a;
+$surface0: #313244;
+$base: #1e1e2e;
+$mantle: #181825;
+$crust: #11111b;
+
+/* Acentos vindos do wallpaper */
+$mauve: $shade7;
+$blue: $shade4;
+$sapphire: $shade3;
+$teal: $shade2;
+$lavender: $shade1;
+
+* {
+  all: unset;
+  font-family: "Iosevka Nerd Font", monospace;
+}
+
+.left-bar-container {
+  background-color: $base;
+  color: $text;
+  padding: 10px 6px 6px 6px;
+  border-right: 2px solid $surface0;
+}
+
+/* ---------------------------- Launchers ----------------------------- */
+
+.launchers {
+  padding: 0 0 6px 0;
+}
+
+.launcher {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 10px;
+  background-color: transparent;
+  color: $overlay1;
+}
+
+.launcher:hover {
+  background-color: $surface0;
+  color: $text;
+}
+
+.launcher-icon {
+  font-family: "Symbols Nerd Font";
+  font-size: 17px;
+}
+
+/* ---------------------------- Teclado ------------------------------- */
+
+.keyboard-locks {
+  min-width: 32px;
+}
+
+.keycap {
+  min-height: 22px;
+  color: $overlay0;
+  font-family: "Symbols Nerd Font";
+  font-size: 15px;
+}
+
+.keycap.caps.on {
+  color: $yellow;
+}
+
+.keycap.num.on {
+  color: $green;
+}
+
+/* ---------------------------- Workspaces ---------------------------- */
+
+.workspaces {
+  padding: 2px 0 0 0;
+}
+
+.workspace {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 10px;
+  background-color: transparent;
+  color: $overlay1;
+}
+
+.workspace:hover {
+  background-color: $surface0;
+  color: $text;
+}
+
+.workspace.active {
+  background-color: $blue;
+  color: $crust;
+}
+
+.workspace.active:hover {
+  background-color: $sapphire;
+  color: $crust;
+}
+
+.workspace-label {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+/* ------------------------------ Base -------------------------------- */
+
+.bottom-modules {
+  padding-bottom: 4px;
+}
+
+.systray {
+  padding: 2px 0;
+}
+
+.separator {
+  min-height: 1px;
+  background-color: $surface0;
+  margin: 2px 4px;
+}
+
+.module {
+  min-width: 32px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  background-color: transparent;
+}
+
+.module:hover {
+  background-color: $surface0;
+}
+
+.module-icon {
+  font-size: 18px;
+}
+
+.module-value {
+  font-size: 17px;
+  font-weight: bold;
+  color: $subtext1;
+}
+
+.network .module-icon {
+  color: $blue;
+  font-family: "Symbols Nerd Font";
+}
+
+/* Rede nao tem rotulo abaixo: metade da altura dos demais modulos */
+.module.network {
+  min-height: 22px;
+}
+
+.network.disconnected .module-icon {
+  color: $overlay0;
+}
+
+/* Midia: icone so, mesma altura reduzida da rede */
+.module.media {
+  min-height: 22px;
+}
+
+.media .module-icon {
+  color: $overlay0;
+  font-family: "Symbols Nerd Font";
+}
+
+.media.playing .module-icon {
+  color: $green;
+}
+
+.media.paused .module-icon {
+  color: $yellow;
+}
+
+.audio .module-icon {
+  color: $mauve;
+}
+
+.audio.muted .module-icon {
+  color: $red;
+}
+
+.battery.good .module-icon {
+  color: $green;
+}
+
+.battery.charging .module-icon {
+  color: $yellow;
+}
+
+.battery.low .module-icon {
+  color: $yellow;
+}
+
+.battery.critical .module-icon {
+  color: $red;
+}
+
+/* ------------------------------ Relogio ----------------------------- */
+
+.clock {
+  padding: 6px 0 2px 0;
+  border-radius: 10px;
+  background-color: transparent;
+}
+
+.clock:hover {
+  background-color: $surface0;
+}
+
+.clock-hour {
+  font-size: 17px;
+  font-weight: bold;
+  color: $lavender;
+}
+
+.clock-minute {
+  font-size: 17px;
+  font-weight: bold;
+  color: $text;
+}
+
+/* ------------------------------ Pop-ups ----------------------------- */
+
+.popup {
+  background-color: $mantle;
+  color: $text;
+  border: 1px solid $surface0;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.popup-header {
+  padding: 0 0 2px 0;
+}
+
+.popup-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: $lavender;
+}
+
+.popup-close {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  color: $overlay1;
+}
+
+.popup-close:hover {
+  background-color: $surface1;
+  color: $red;
+}
+
+.popup-close-label {
+  font-size: 16px;
+}
+
+.popup-status-card {
+  background-color: $surface0;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.popup-status-icon {
+  font-size: 26px;
+  color: $text;
+}
+
+.popup-status-icon.connected,
+.popup-status-icon.good {
+  color: $green;
+}
+
+.popup-status-icon.charging {
+  color: $yellow;
+}
+
+.popup-status-icon.low {
+  color: $yellow;
+}
+
+.popup-status-icon.critical {
+  color: $red;
+}
+
+.popup-status-icon.disconnected {
+  color: $overlay0;
+}
+
+.popup-status-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: $text;
+}
+
+.popup-status-detail {
+  font-size: 11px;
+  color: $subtext0;
+}
+
+.popup-section-row {
+  padding: 2px 0 0 0;
+}
+
+.popup-section {
+  font-size: 12px;
+  font-weight: bold;
+  color: $subtext0;
+}
+
+.popup-small-button {
+  padding: 4px 8px;
+  border-radius: 7px;
+  background-color: $surface0;
+  color: $subtext1;
+  font-size: 11px;
+}
+
+.popup-small-button:hover {
+  background-color: $surface1;
+  color: $text;
+}
+
+.popup-separator {
+  min-height: 1px;
+  background-color: $surface0;
+  margin: 2px 0;
+}
+
+.popup-footer {
+  padding-top: 2px;
+}
+
+.popup-action {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: $surface0;
+  color: $text;
+  font-size: 12px;
+}
+
+.popup-action:hover {
+  background-color: $surface1;
+}
+
+.popup-hint {
+  font-size: 10px;
+  color: $overlay0;
+}
+
+/* ------------------------------ Audio ------------------------------- */
+
+.audio-hero-mute {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  color: $mauve;
+}
+
+.audio-hero-mute:hover {
+  background-color: $surface1;
+}
+
+.audio-hero-mute.muted {
+  color: $red;
+}
+
+.audio-hero-mute-icon {
+  font-size: 40px;
+}
+
+.mic-mute {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: $teal;
+}
+
+.mic-mute:hover {
+  background-color: $surface1;
+}
+
+.mic-mute.muted {
+  color: $red;
+}
+
+.mic-icon {
+  font-size: 18px;
+}
+
+/* ------------------------------ Sliders ----------------------------- */
+
+scale {
+  min-height: 6px;
+}
+
+scale trough {
+  border-radius: 3px;
+  background-color: $surface0;
+}
+
+scale highlight {
+  border-radius: 3px;
+}
+
+scale slider {
+  min-width: 14px;
+  min-height: 14px;
+  margin: -4px 0;
+  border-radius: 7px;
+  background-color: $text;
+}
+
+.volume-slider highlight {
+  background-color: $mauve;
+}
+
+.mic-slider highlight {
+  background-color: $teal;
+}
+
+.brightness-slider highlight {
+  background-color: $yellow;
+}
+
+/* --------------------------- Now Playing ---------------------------- */
+
+.media-popup {
+  padding: 14px 14px 10px 14px;
+}
+
+.media-card {
+  background-color: $surface0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.media-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: $text;
+}
+
+.media-artist {
+  font-size: 12px;
+  color: $subtext1;
+}
+
+.media-album {
+  font-size: 11px;
+  color: $subtext0;
+}
+
+.media-controls {
+  padding: 2px 0;
+}
+
+.media-control {
+  min-width: 44px;
+  min-height: 36px;
+  border-radius: 10px;
+  background-color: $surface0;
+  color: $text;
+}
+
+.media-control:hover {
+  background-color: $surface1;
+}
+
+.media-control.primary {
+  background-color: $green;
+  color: $crust;
+}
+
+.media-control.primary:hover {
+  background-color: $teal;
+}
+
+.media-control-icon {
+  font-size: 18px;
+  font-family: "Symbols Nerd Font";
+}
+
+.media-footer {
+  padding-top: 2px;
+}
+
+.media-player {
+  font-size: 11px;
+  color: $overlay1;
+}
+
+.media-switch {
+  background-color: $surface0;
+}
+
+.media-empty {
+  padding: 12px 0;
+}
+
+.media-empty-icon {
+  font-size: 28px;
+  color: $overlay0;
+  font-family: "Symbols Nerd Font";
+}
+
+.media-empty-text {
+  font-size: 12px;
+  color: $overlay0;
+}
+
+/* ----------------------------- Bateria ------------------------------ */
+
+.battery-overview,
+.overview-card {
+  background-color: $surface0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.battery-overview-separator,
+.overview-separator {
+  min-height: 1px;
+  background-color: $surface1;
+  margin: 2px 0;
+}
+
+.battery-summary,
+.overview-hero {
+  padding: 2px 0;
+}
+
+.battery-summary-icon,
+.overview-hero-icon {
+  font-size: 40px;
+  color: $text;
+}
+
+.battery-summary-icon.good,
+.overview-hero-icon.connected,
+.overview-hero-icon.good {
+  color: $green;
+}
+
+.battery-summary-icon.charging,
+.overview-hero-icon.charging {
+  color: $yellow;
+}
+
+.battery-summary-icon.low,
+.overview-hero-icon.low {
+  color: $yellow;
+}
+
+.battery-summary-icon.critical,
+.overview-hero-icon.critical {
+  color: $red;
+}
+
+.battery-summary-icon.disconnected,
+.overview-hero-icon.disconnected {
+  color: $overlay0;
+}
+
+.battery-summary-percent,
+.overview-hero-value {
+  font-size: 28px;
+  font-weight: bold;
+  color: $text;
+}
+
+.overview-hero-title {
+  font-size: 22px;
+  font-weight: bold;
+  color: $text;
+}
+
+.battery-summary-state,
+.overview-hero-caption {
+  font-size: 12px;
+  color: $subtext0;
+}
+
+.battery-meta-row,
+.overview-row {
+  padding: 1px 0;
+}
+
+.battery-meta-label,
+.overview-label {
+  font-size: 12px;
+  color: $subtext1;
+}
+
+.battery-meta-value,
+.overview-value {
+  font-size: 12px;
+  font-weight: bold;
+  color: $text;
+}
+
+.battery-card {
+  background-color: transparent;
+  padding: 4px 0;
+}
+
+.battery-card-icon {
+  font-size: 22px;
+  color: $text;
+}
+
+.battery-card-icon.good {
+  color: $green;
+}
+
+.battery-card-icon.charging {
+  color: $yellow;
+}
+
+.battery-card-icon.low {
+  color: $yellow;
+}
+
+.battery-card-icon.critical {
+  color: $red;
+}
+
+.battery-card-title {
+  font-size: 12px;
+  font-weight: bold;
+  color: $text;
+}
+
+.battery-card-detail {
+  font-size: 10px;
+  color: $subtext0;
+}
+
+.control-head {
+  padding: 2px 0;
+}
+
+.control-icon {
+  font-size: 18px;
+}
+
+.brightness-icon {
+  color: $yellow;
+}
+
+.control-label {
+  font-size: 12px;
+  color: $subtext1;
+}
+
+.control-value {
+  font-size: 12px;
+  font-weight: bold;
+  color: $text;
+}
+
+/* ------------------------------ Rede -------------------------------- */
+
+.network-hero-icon {
+  min-width: 40px;
+}
+
+.wifi-list {
+  padding: 0 2px 0 0;
+}
+
+.wifi-row {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background-color: transparent;
+}
+
+.wifi-row:hover {
+  background-color: $surface0;
+}
+
+.wifi-row.active {
+  background-color: $surface0;
+}
+
+.wifi-icon {
+  font-size: 16px;
+  color: $blue;
+}
+
+.wifi-ssid {
+  font-size: 12px;
+  font-weight: bold;
+  color: $text;
+}
+
+.wifi-meta {
+  font-size: 10px;
+  color: $subtext0;
+}
+
+.wifi-signal {
+  font-size: 11px;
+  color: $overlay1;
+}
+
+/* --------------------------- Calendario ----------------------------- */
+
+.calendar-popup {
+  padding: 12px 14px 8px 14px;
+}
+
+.calendar-hero-icon {
+  min-width: 34px;
+  color: $lavender;
+}
+
+.calendar-popup calendar {
+  background-color: transparent;
+  color: $text;
+}
+
+.calendar-popup calendar:selected {
+  background-color: $blue;
+  color: $crust;
+  border-radius: 6px;
+}
+
+.calendar-popup calendar.header {
+  background-color: transparent;
+  color: $lavender;
+}
+
+.calendar-popup calendar.button {
+  color: $lavender;
+}
+
+.calendar-popup calendar.button:hover {
+  background-color: $surface0;
+}
+
+.calendar-popup calendar.highlight {
+  color: $overlay0;
+}
+
+.calendar-popup calendar:indeterminate {
+  color: $overlay0;
+}
+
+/* --------------------- Menus da bandeja (SNI) ----------------------- */
+
+menu {
+  margin: 0;
+  padding: 6px;
+  background-color: $mantle;
+  border: 1px solid $surface0;
+  border-radius: 5px;
+  box-shadow: none;
+  color: $text;
+  font-family: "Iosevka Nerd Font", monospace;
+}
+
+menu menuitem {
+  padding: 5px 10px;
+  border-radius: 5px;
+  background-color: transparent;
+  color: $subtext1;
+  font-size: 12px;
+}
+
+menu menuitem:hover {
+  background-color: $surface0;
+  color: $text;
+}
+
+menu menuitem:disabled {
+  color: $overlay0;
+}
+
+menu menuitem accelerator {
+  color: $overlay0;
+  font-size: 11px;
+}
+
+menu separator {
+  min-height: 1px;
+  margin: 4px 6px;
+  background-color: $surface0;
+}

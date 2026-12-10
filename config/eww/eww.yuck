@@ -1,0 +1,596 @@
+;; Relógio: hora e minuto são separados no widget para empilhar
+(defpoll time :interval "1s" `date +%H:%M`)
+
+;; Rede da barra (temporário até a rede migrar para o daemon)
+(defpoll status :interval "5s"
+  :initial `{"network":{"icon":"󰖪","label":"","class":"disconnected"}}`
+  `$HOME/.config/eww/scripts/status.sh`)
+
+;; Player de midia (MPRIS) para o "Now Playing" e o icone da barra
+(defpoll media :interval "1s"
+  :initial `{"active":false,"player":"","player_label":"","players":[],"can_switch":false,"title":"","artist":"","album":"","status":"Stopped","status_label":"Parado","bar_icon":"","control_icon":"","prev_icon":"","next_icon":"","class":"stopped"}`
+  `$HOME/.config/eww/scripts/media.sh`)
+
+;; Bateria, volume, travas e brilho vindos de um único daemon event-driven
+(deflisten system
+  :initial `{"battery":{"present":false,"display":{"percent":0,"state":"Carregando","time":"--","rate":"--","icon":"󰂎","class":""},"batteries":[],"brightness":{"percent":0}},"audio":{"volume":0,"muted":false,"mic_volume":0,"mic_muted":false,"icon":"󰕾","class":"","device":""},"keyboard":{"caps":false,"num":false}}`
+  `$HOME/.config/eww/scripts/eww-daemon.py`)
+
+;; Dados dos pop-ups
+(defpoll network :interval "5s"
+  :initial `{"state":{"connected":false,"type":"none","label":"Desconectado","detail":"Carregando...","icon":"󰖪","class":"disconnected"},"wifi":[]}`
+  `$HOME/.config/eww/scripts/network.sh`)
+
+;; Data do cabeçalho do calendário em português
+(defpoll calendar_date :interval "60s"
+  :initial `{"day":"--","weekday":"","month":"","year":""}`
+  `$HOME/.config/eww/scripts/date.sh`)
+
+;; Workspaces do Openbox (atualiza via eventos do X11)
+(deflisten ws-list
+  :initial `[]`
+  `$HOME/.config/eww/scripts/workspaces.sh`)
+
+;; ------------------------------ Janelas ------------------------------
+
+(defwindow bar
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :reserve (struts :distance "48px" :side "left")
+  :geometry (geometry :x "0px"
+                      :y "0px"
+                      :width "48px"
+                      :height "100%"
+                      :anchor "center left")
+  (bar-layout))
+
+(defwindow network-popup
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :geometry (geometry :x "56px"
+                      :y "-45px"
+                      :width "340px"
+                      :height "420px"
+                      :anchor "bottom left")
+  (network-popup-content))
+
+(defwindow audio-popup
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :geometry (geometry :x "56px"
+                      :y "-45px"
+                      :width "340px"
+                      :height "300px"
+                      :anchor "bottom left")
+  (audio-popup-content))
+
+(defwindow media-popup
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :geometry (geometry :x "56px"
+                      :y "193px"
+                      :width "320px"
+                      :height "130px"
+                      :anchor "center left")
+  (media-popup-content))
+
+(defwindow battery-popup
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :geometry (geometry :x "56px"
+                      :y "-45px"
+                      :width "360px"
+                      :height "370px"
+                      :anchor "bottom left")
+  (battery-popup-content))
+
+(defwindow calendar-popup
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :geometry (geometry :x "56px"
+                      :y "-12px"
+                      :width "300px"
+                      :height "290px"
+                      :anchor "bottom left")
+  (calendar-popup-content))
+
+;; ------------------------------ Barra -------------------------------
+
+(defwidget launchers []
+  (box :orientation "v"
+       :class "launchers"
+       :space-evenly false
+       :spacing 8
+    (button :class "launcher"
+            :tooltip "Menu de aplicativos"
+            :onclick "rofi-launcher launcher"
+      (label :class "launcher-icon" :text ""))
+    (button :class "launcher"
+            :tooltip "Skippy-XD"
+            :onclick "skippy-xd --toggle"
+      (label :class "launcher-icon" :text ""))))
+
+(defwidget bar-layout []
+  (box :orientation "v"
+       :class "left-bar-container"
+       :space-evenly false
+       :vexpand true
+    (launchers)
+    (workspaces)
+    (box :class "center-spacer" :vexpand true)
+    (bottom-modules)))
+
+(defwidget workspaces []
+  (box :orientation "v"
+       :class "workspaces"
+       :space-evenly false
+       :spacing 6
+    (for ws in ws-list
+      (button :class "workspace ${ws.active ? 'active' : ''}"
+              :onclick "xdotool set_desktop ${ws.id}; eww close network-popup audio-popup media-popup battery-popup calendar-popup 2>/dev/null || true"
+        (label :class "workspace-label" :text {ws.label})))))
+
+(defwidget bottom-modules []
+  (box :orientation "v"
+       :class "bottom-modules"
+       :space-evenly false
+       :spacing 8
+    (box :class "systray" :orientation "v"
+      (systray :orientation "v" :icon-size 18 :spacing 4))
+    (box :class "separator")
+    (indicator :icon {status.network.icon}
+               :module "network"
+               :state {status.network.class}
+               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh network-popup")
+    (keyboard-locks)
+    (indicator :icon {media.bar_icon}
+               :module "media"
+               :state {media.class}
+               :tooltip {media.active ? media.title : "Nenhuma midia tocando"}
+               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh media-popup")
+    (indicator :icon {system.audio.icon}
+               :value "${system.audio.volume}"
+               :module "audio"
+               :state {system.audio.class}
+               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh audio-popup")
+    (indicator :icon {system.battery.display.icon}
+               :value "${system.battery.display.percent}"
+               :module "battery"
+               :state {system.battery.display.class}
+               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh battery-popup")
+    (clock)))
+
+(defwidget indicator [icon ?value module ?state ?onclick ?onrightclick ?tooltip]
+  (button :class "module ${module} ${state}"
+          :onclick onclick
+          :onrightclick onrightclick
+          :tooltip tooltip
+    (box :orientation "v"
+         :class "module-inner"
+         :space-evenly false
+      (label :class "module-icon" :text icon)
+      (label :class "module-value" :text value :visible {value != ""}))))
+
+(defwidget keyboard-locks []
+  (box :orientation "v"
+       :class "keyboard-locks"
+       :space-evenly false
+       :spacing 8
+    (label :class "keycap caps ${system.keyboard.caps ? 'on' : ''}"
+           :tooltip {system.keyboard.caps ? "Caps Lock ativado" : "Caps Lock inativo"}
+           :text "󰪛")
+    (label :class "keycap num ${system.keyboard.num ? 'on' : ''}"
+           :tooltip {system.keyboard.num ? "Num Lock ativado" : "Num Lock inativo"}
+           :text "﬛")))
+
+(defwidget clock []
+  (button :class "clock"
+          :onclick "$HOME/.config/eww/scripts/toggle-popup.sh calendar-popup"
+    (box :orientation "v"
+         :class "clock-inner"
+         :space-evenly false
+      (label :class "clock-hour" :text {substring(time, 0, 2)})
+      (label :class "clock-minute" :text {substring(time, 3, 2)}))))
+
+;; --------------------------- Componentes ----------------------------
+
+(defwidget popup-header [title close]
+  (box :orientation "h"
+       :class "popup-header"
+       :space-evenly false
+       :valign "center"
+       :spacing 8
+    (label :class "popup-title" :text title)
+    (box :hexpand true)
+    (button :class "popup-close"
+            :onclick close
+      (label :class "popup-close-label" :text "󰅖"))))
+
+(defwidget popup-status [icon title detail state]
+  (box :orientation "h"
+       :class "popup-status-card"
+       :space-evenly false
+       :valign "center"
+       :spacing 12
+    (label :class "popup-status-icon ${state}" :text icon)
+    (box :orientation "v"
+         :class "popup-status-text"
+         :space-evenly false
+         :hexpand true
+      (label :class "popup-status-title" :xalign 0 :text title)
+      (label :class "popup-status-detail" :xalign 0 :text detail))))
+
+(defwidget brightness-control [value]
+  (box :orientation "v"
+       :class "control"
+       :space-evenly false
+       :spacing 6
+    (box :orientation "h"
+         :class "control-head"
+         :space-evenly false
+         :valign "center"
+         :spacing 10
+      (label :class "control-icon brightness-icon" :text "󰃠")
+      (label :class "control-label" :text "Brilho")
+      (box :hexpand true)
+      (label :class "control-value" :text "${value}%"))
+    (scale :class "brightness-slider"
+           :value value
+           :min 0
+           :max 100
+           :round-digits 0
+           :onchange "brightnessctl set {}% >/dev/null 2>&1")))
+
+;; ----------------------------- Áudio --------------------------------
+
+(defwidget microphone-control [volume muted]
+  (box :orientation "v"
+       :class "control"
+       :space-evenly false
+       :spacing 6
+    (box :orientation "h"
+         :class "control-head"
+         :space-evenly false
+         :valign "center"
+         :spacing 10
+      (button :class "mic-mute ${muted ? 'muted' : ''}"
+              :tooltip {muted ? "Microfone mudo" : "Microfone ativo"}
+              :onclick "pactl set-source-mute @DEFAULT_SOURCE@ toggle"
+        (label :class "mic-icon" :text {muted ? "󰍭" : "󰍬"}))
+      (label :class "control-label" :text "Microfone")
+      (box :hexpand true)
+      (label :class "control-value" :text "${volume}%"))
+    (scale :class "mic-slider"
+           :value volume
+           :min 0
+           :max 100
+           :round-digits 0
+           :onchange "pactl set-source-volume @DEFAULT_SOURCE@ {}%")))
+
+(defwidget audio-popup-content []
+  (box :orientation "v"
+       :class "popup audio-popup"
+       :space-evenly false
+       :spacing 10
+       :hexpand true
+       :vexpand false
+    (popup-header :title "Áudio" :close "eww close audio-popup")
+    (box :orientation "v"
+         :class "overview-card"
+         :space-evenly false
+         :spacing 8
+         :hexpand true
+      (box :orientation "h"
+           :class "overview-hero"
+           :space-evenly false
+           :valign "center"
+           :spacing 10
+        (button :class "audio-hero-mute ${system.audio.class}"
+                :onclick "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+          (label :class "audio-hero-mute-icon" :text {system.audio.icon}))
+        (box :orientation "v"
+             :class "overview-hero-text"
+             :space-evenly false
+             :hexpand true
+          (label :class "overview-hero-value"
+                 :xalign 0
+                 :text "${system.audio.volume}%")
+          (label :class "overview-hero-caption"
+                 :xalign 0
+                 :text {system.audio.muted ? "Mudo" : "Ativo"})))
+      (box :class "overview-separator")
+      (box :orientation "h"
+           :class "overview-row"
+           :space-evenly false
+           :spacing 8
+        (label :class "overview-label" :text "Dispositivo")
+        (box :hexpand true)
+        (label :class "overview-value"
+               :limit-width 28
+               :tooltip {system.audio.device}
+               :text {system.audio.device})))
+    (scale :class "volume-slider"
+           :value {system.audio.volume}
+           :min 0
+           :max 100
+           :round-digits 0
+           :onchange "pactl set-sink-volume @DEFAULT_SINK@ {}%")
+    (box :class "popup-separator")
+    (microphone-control :volume {system.audio.mic_volume}
+                        :muted {system.audio.mic_muted})
+    (box :orientation "h"
+         :class "popup-footer"
+         :space-evenly false
+         :spacing 8
+      (button :class "popup-action"
+              :hexpand true
+              :onclick "pavucontrol >/dev/null 2>&1 &"
+        (label :text "󰓃  Equalizador")))))
+
+;; --------------------------- Now Playing -----------------------------
+
+(defwidget media-popup-content []
+  (box :orientation "v"
+       :class "popup media-popup"
+       :space-evenly false
+       :spacing 10
+       :hexpand true
+       :vexpand false
+    (popup-header :title "Reproduzindo" :close "eww close media-popup")
+    (box :orientation "v"
+         :class "media-empty"
+         :space-evenly false
+         :spacing 6
+         :visible {media.active == false}
+      (label :class "media-empty-icon" :text {media.bar_icon})
+      (label :class "media-empty-text" :text "Nenhuma mídia tocando"))
+    (box :orientation "v"
+         :class "media-card"
+         :space-evenly false
+         :spacing 4
+         :visible {media.active}
+      (label :class "media-title"
+             :xalign 0
+             :limit-width 30
+             :tooltip {media.title}
+             :text {media.title})
+      (label :class "media-artist"
+             :xalign 0
+             :limit-width 36
+             :visible {media.artist != ""}
+             :text {media.artist})
+      (label :class "media-album"
+             :xalign 0
+             :limit-width 36
+             :visible {media.album != ""}
+             :text {media.album}))
+    (box :orientation "h"
+         :class "media-controls"
+         :space-evenly false
+         :spacing 12
+         :halign "center"
+         :visible {media.active}
+      (button :class "media-control"
+              :onclick "$HOME/.config/eww/scripts/media-control.sh previous"
+        (label :class "media-control-icon" :text {media.prev_icon}))
+      (button :class "media-control primary"
+              :onclick "$HOME/.config/eww/scripts/media-control.sh play-pause"
+        (label :class "media-control-icon" :text {media.control_icon}))
+      (button :class "media-control"
+              :onclick "$HOME/.config/eww/scripts/media-control.sh next"
+        (label :class "media-control-icon" :text {media.next_icon})))
+    (box :orientation "h"
+         :class "media-footer"
+         :space-evenly false
+         :spacing 8
+         :valign "center"
+         :visible {media.active}
+      (label :class "media-player"
+             :text "${media.player_label} · ${media.status_label}")
+      (box :hexpand true)
+      (button :class "popup-action media-switch"
+              :visible {media.can_switch}
+              :onclick "$HOME/.config/eww/scripts/media-control.sh cycle-player"
+        (label :text "Trocar player")))))
+
+;; ---------------------------- Bateria -------------------------------
+
+(defwidget battery-summary [icon percent state stateclass]
+  (box :orientation "h"
+       :class "battery-summary"
+       :space-evenly false
+       :valign "center"
+       :spacing 10
+    (label :class "battery-summary-icon ${stateclass}" :text icon)
+    (box :orientation "v"
+         :class "battery-summary-text"
+         :space-evenly false
+      (label :class "battery-summary-percent" :xalign 0 :text percent)
+      (label :class "battery-summary-state" :xalign 0 :text state))))
+
+(defwidget battery-popup-content []
+  (box :orientation "v"
+       :class "popup battery-popup"
+       :space-evenly false
+       :spacing 8
+       :hexpand true
+       :vexpand true
+    (popup-header :title "Bateria" :close "eww close battery-popup")
+    (box :orientation "v"
+         :class "battery-overview"
+         :space-evenly false
+         :spacing 8
+         :hexpand true
+      (battery-summary :icon {system.battery.display.icon}
+                       :percent "${system.battery.display.percent}%"
+                       :state {system.battery.display.state}
+                       :stateclass {system.battery.display.class})
+      (box :class "battery-overview-separator")
+      (box :orientation "v"
+           :class "battery-meta"
+           :space-evenly false
+           :spacing 6
+        (box :orientation "h"
+             :class "battery-meta-row"
+             :space-evenly false
+             :spacing 8
+          (label :class "battery-meta-label" :text "Tempo Restante")
+          (box :hexpand true)
+          (label :class "battery-meta-value" :text {system.battery.display.time}))
+        (box :orientation "h"
+             :class "battery-meta-row"
+             :space-evenly false
+             :spacing 8
+          (label :class "battery-meta-label" :text "Consumo")
+          (box :hexpand true)
+          (label :class "battery-meta-value" :text {system.battery.display.rate}))))
+    (box :class "popup-separator")
+    (box :orientation "v"
+         :class "battery-list"
+         :space-evenly false
+         :spacing 8
+         :hexpand true
+         :vexpand true
+      (for bat in {system.battery.batteries}
+        (box :orientation "h"
+             :class "battery-card"
+             :space-evenly false
+             :valign "center"
+             :spacing 12
+          (label :class "battery-card-icon ${bat.class}" :text {bat.icon})
+          (box :orientation "v"
+               :class "battery-card-text"
+               :space-evenly false
+               :hexpand true
+            (label :class "battery-card-title"
+                   :xalign 0
+                   :text "${bat.name} · ${bat.percent}%")
+            (label :class "battery-card-detail"
+                   :xalign 0
+                   :text "${bat.state} · ${bat.time} · ${bat.rate}")))))
+    (box :class "popup-separator")
+    (brightness-control :value {system.battery.brightness.percent})))
+
+;; ----------------------------- Rede ---------------------------------
+
+(defwidget network-popup-content []
+  (box :orientation "v"
+       :class "popup network-popup"
+       :space-evenly false
+       :spacing 10
+       :hexpand true
+       :vexpand true
+    (popup-header :title "Rede" :close "eww close network-popup")
+    (box :orientation "v"
+         :class "overview-card"
+         :space-evenly false
+         :spacing 0
+         :hexpand true
+      (box :orientation "h"
+           :class "overview-hero"
+           :space-evenly false
+           :valign "center"
+           :spacing 8
+        (label :class "overview-hero-icon network-hero-icon ${network.state.class}"
+               :xalign 0
+               :text {network.state.icon})
+        (box :orientation "v"
+             :class "overview-hero-text"
+             :space-evenly false
+             :hexpand true
+          (label :class "overview-hero-title"
+                 :xalign 0
+                 :limit-width 24
+                 :tooltip {network.state.label}
+                 :text {network.state.label})
+          (label :class "overview-hero-caption"
+                 :xalign 0
+                 :limit-width 30
+                 :tooltip {network.state.detail}
+                 :text {network.state.detail}))))
+    (label :class "popup-section" :xalign 0 :text "Redes Wi-Fi")
+    (scroll :class "wifi-list-scroll"
+            :vscroll true
+            :hexpand true
+            :vexpand true
+      (box :orientation "v"
+           :class "wifi-list"
+           :space-evenly false
+           :spacing 4
+        (for wifi in {network.wifi}
+          (button :class "wifi-row ${wifi.active ? 'active' : ''}"
+                  :timeout "10000ms"
+                  :onclick "$HOME/.config/eww/scripts/wifi-connect.sh '${wifi.ssid64}' '${wifi.locked}'"
+            (box :orientation "h"
+                 :class "wifi-row-inner"
+                 :space-evenly false
+                 :valign "center"
+                 :spacing 10
+              (label :class "wifi-icon" :text {wifi.icon})
+              (box :orientation "v"
+                   :class "wifi-text"
+                   :space-evenly false
+                   :hexpand true
+                (label :class "wifi-ssid" :xalign 0 :text {wifi.ssid})
+                (label :class "wifi-meta" :xalign 0 :text {wifi.meta}))
+              (label :class "wifi-signal" :text {wifi.signal_label}))))))
+    (box :orientation "h"
+         :class "popup-footer"
+         :space-evenly false
+         :valign "center"
+         :spacing 8
+      (button :class "popup-action"
+              :onclick "nm-connection-editor >/dev/null 2>&1 &"
+        (label :text "Configurações"))
+      (box :hexpand true)
+      (label :class "popup-hint" :text "Clique para conectar"))))
+
+;; --------------------------- Calendário -----------------------------
+
+(defwidget calendar-popup-content []
+  (box :orientation "v"
+       :class "popup calendar-popup"
+       :space-evenly false
+       :spacing 10
+       :hexpand true
+       :vexpand false
+    (popup-header :title "Calendário" :close "eww close calendar-popup")
+    (box :orientation "v"
+         :class "overview-card"
+         :space-evenly false
+         :spacing 0
+         :hexpand true
+      (box :orientation "h"
+           :class "overview-hero"
+           :space-evenly false
+           :valign "center"
+           :spacing 8
+        (label :class "overview-hero-icon calendar-hero-icon"
+               :xalign 0
+               :text "󰃭")
+        (box :orientation "v"
+             :class "overview-hero-text"
+             :space-evenly false
+             :hexpand true
+          (label :class "overview-hero-value"
+                 :xalign 0
+                 :text {calendar_date.day})
+          (label :class "overview-hero-caption"
+                 :xalign 0
+                 :text "${calendar_date.weekday} · ${calendar_date.month} de ${calendar_date.year}"))))
+    (calendar :class "calendar-widget"
+              :show-heading true
+              :show-day-names true
+              :show-week-numbers false)))

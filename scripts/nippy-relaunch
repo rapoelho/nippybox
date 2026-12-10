@@ -5,9 +5,9 @@ rPolybar () {
 	polybar -r &
 }
 
-rPlank () {
-	killall plank
-	plank &
+rEww () {
+	killall eww
+	eww open bar &
 }
 
 rWal () {
@@ -20,8 +20,8 @@ rCompositor () {
 
 if [[ "$1" == "polybar" ]]; then
 	rPolybar
-elif [[ "$1" == "plank" ]]; then
-	rPlank
+elif [[ "$1" == "eww" ]]; then
+	rEww
 elif [[ "$1" == "wal" ]]; then
 	rWal
 elif [[ "$1" == "compositor" ]]; then

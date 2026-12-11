@@ -821,3 +821,19 @@ menu separator {
   margin: 4px 6px;
   background-color: $surface0;
 }
+
+/* --------------------- Tooltip customizado da barra ------------------ */
+
+.tooltip-pill {
+  background-color: $mantle;
+  color: $text;
+  border: 1px solid $surface0;
+  border-radius: 8px;
+  padding: 3px 10px;
+  margin-left: 4px;
+}
+
+.tooltip-pill-label {
+  font-size: 13px;
+  color: $text;
+}

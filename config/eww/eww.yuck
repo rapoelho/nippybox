@@ -1,6 +1,9 @@
 ;; Relógio: hora e minuto são separados no widget para empilhar
 (defpoll time :interval "1s" `date +%H:%M`)
 
+;; Texto do tooltip customizado da barra
+(defvar bar_tooltip_text "")
+
 ;; Rede da barra (temporário até a rede migrar para o daemon)
 (defpoll status :interval "5s"
   :initial `{"network":{"icon":"󰖪","label":"","class":"disconnected"}}`
@@ -8,20 +11,20 @@
 
 ;; Player de midia (MPRIS) para o "Now Playing" e o icone da barra
 (defpoll media :interval "1s"
-  :initial `{"active":false,"player":"","player_label":"","players":[],"can_switch":false,"title":"","artist":"","album":"","status":"Stopped","status_label":"Parado","bar_icon":"","control_icon":"","prev_icon":"","next_icon":"","class":"stopped"}`
+  :initial `{"active":false,"player":"","player_label":"","players":[],"can_switch":false,"title":"","artist":"","album":"","status":"Stopped","status_label":"Stopped","bar_icon":"","control_icon":"","prev_icon":"","next_icon":"","class":"stopped"}`
   `$HOME/.config/eww/scripts/media.sh`)
 
 ;; Bateria, volume, travas e brilho vindos de um único daemon event-driven
 (deflisten system
-  :initial `{"battery":{"present":false,"display":{"percent":0,"state":"Carregando","time":"--","rate":"--","icon":"󰂎","class":""},"batteries":[],"brightness":{"percent":0}},"audio":{"volume":0,"muted":false,"mic_volume":0,"mic_muted":false,"icon":"󰕾","class":"","device":""},"keyboard":{"caps":false,"num":false}}`
+  :initial `{"battery":{"present":false,"display":{"percent":0,"state":"Charging","time":"--","rate":"--","icon":"󰂎","class":""},"batteries":[],"brightness":{"percent":0}},"audio":{"volume":0,"muted":false,"mic_volume":0,"mic_muted":false,"icon":"󰕾","class":"","device":""},"keyboard":{"caps":false,"num":false}}`
   `$HOME/.config/eww/scripts/eww-daemon.py`)
 
 ;; Dados dos pop-ups
 (defpoll network :interval "5s"
-  :initial `{"state":{"connected":false,"type":"none","label":"Desconectado","detail":"Carregando...","icon":"󰖪","class":"disconnected"},"wifi":[]}`
+  :initial `{"state":{"connected":false,"type":"none","label":"Disconnected","detail":"Loading...","icon":"󰖪","class":"disconnected"},"wifi":[]}`
   `$HOME/.config/eww/scripts/network.sh`)
 
-;; Data do cabeçalho do calendário em português
+;; Data do cabeçalho do calendário em inglês
 (defpoll calendar_date :interval "60s"
   :initial `{"day":"--","weekday":"","month":"","year":""}`
   `$HOME/.config/eww/scripts/date.sh`)
@@ -106,6 +109,27 @@
                       :anchor "bottom left")
   (calendar-popup-content))
 
+(defwindow bar-tooltip
+  :monitor 0
+  :windowtype "dock"
+  :resizable false
+  :stacking "fg"
+  :geometry (geometry :x "56px"
+                      :y "0px"
+                      :width "420px"
+                      :height "32px"
+                      :anchor "top left")
+  (box :orientation "h"
+       :halign "start"
+       :valign "center"
+       :space-evenly false
+    (box :class "tooltip-pill"
+         :orientation "h"
+         :halign "start"
+         :valign "center"
+         :space-evenly false
+      (label :class "tooltip-pill-label" :text bar_tooltip_text))))
+
 ;; ------------------------------ Barra -------------------------------
 
 (defwidget launchers []
@@ -113,14 +137,18 @@
        :class "launchers"
        :space-evenly false
        :spacing 8
-    (button :class "launcher"
-            :tooltip "Menu de aplicativos"
-            :onclick "rofi-launcher launcher"
-      (label :class "launcher-icon" :text ""))
-    (button :class "launcher"
-            :tooltip "Skippy-XD"
-            :onclick "skippy-xd --toggle"
-      (label :class "launcher-icon" :text ""))))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh text 'Application menu' >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (button :class "launcher"
+              :onclick "rofi-launcher launcher"
+        (label :class "launcher-icon" :text "")))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh text 'Skippy-XD' >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (button :class "launcher"
+              :onclick "skippy-xd --toggle"
+        (label :class "launcher-icon" :text "")))))
 
 (defwidget bar-layout []
   (box :orientation "v"
@@ -150,33 +178,46 @@
     (box :class "systray" :orientation "v"
       (systray :orientation "v" :icon-size 18 :spacing 4))
     (box :class "separator")
-    (indicator :icon {status.network.icon}
-               :module "network"
-               :state {status.network.class}
-               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh network-popup")
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh network >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (indicator :icon {status.network.icon}
+                 :module "network"
+                 :state {status.network.class}
+                 :onclick "$HOME/.config/eww/scripts/toggle-popup.sh network-popup"))
     (keyboard-locks)
-    (indicator :icon {media.bar_icon}
-               :module "media"
-               :state {media.class}
-               :tooltip {media.active ? media.title : "Nenhuma midia tocando"}
-               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh media-popup")
-    (indicator :icon {system.audio.icon}
-               :value "${system.audio.volume}"
-               :module "audio"
-               :state {system.audio.class}
-               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh audio-popup")
-    (indicator :icon {system.battery.display.icon}
-               :value "${system.battery.display.percent}"
-               :module "battery"
-               :state {system.battery.display.class}
-               :onclick "$HOME/.config/eww/scripts/toggle-popup.sh battery-popup")
-    (clock)))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh media >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (indicator :icon {media.bar_icon}
+                 :module "media"
+                 :state {media.class}
+                 :onclick "$HOME/.config/eww/scripts/toggle-popup.sh media-popup"))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh audio >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (indicator :icon {system.audio.icon}
+                 :value "${system.audio.volume}"
+                 :module "audio"
+                 :state {system.audio.class}
+                 :onclick "$HOME/.config/eww/scripts/toggle-popup.sh audio-popup"))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh battery >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (indicator :icon {system.battery.display.icon}
+                 :value "${system.battery.display.percent}"
+                 :module "battery"
+                 :state {system.battery.display.class}
+                 :onclick "$HOME/.config/eww/scripts/toggle-popup.sh battery-popup"))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh clock >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (clock))))
 
-(defwidget indicator [icon ?value module ?state ?onclick ?onrightclick ?tooltip]
+(defwidget indicator [icon ?value module ?state ?onclick ?onrightclick]
   (button :class "module ${module} ${state}"
           :onclick onclick
           :onrightclick onrightclick
-          :tooltip tooltip
     (box :orientation "v"
          :class "module-inner"
          :space-evenly false
@@ -188,21 +229,28 @@
        :class "keyboard-locks"
        :space-evenly false
        :spacing 8
-    (label :class "keycap caps ${system.keyboard.caps ? 'on' : ''}"
-           :tooltip {system.keyboard.caps ? "Caps Lock ativado" : "Caps Lock inativo"}
-           :text "󰪛")
-    (label :class "keycap num ${system.keyboard.num ? 'on' : ''}"
-           :tooltip {system.keyboard.num ? "Num Lock ativado" : "Num Lock inativo"}
-           :text "﬛")))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh caps >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (label :class "keycap caps ${system.keyboard.caps ? 'on' : ''}"
+             :text "󰪛"))
+    (eventbox :timeout "5s"
+              :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh num >/dev/null 2>&1 &"
+              :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+      (label :class "keycap num ${system.keyboard.num ? 'on' : ''}"
+             :text "﬛"))))
 
 (defwidget clock []
-  (button :class "clock"
-          :onclick "$HOME/.config/eww/scripts/toggle-popup.sh calendar-popup"
-    (box :orientation "v"
-         :class "clock-inner"
-         :space-evenly false
-      (label :class "clock-hour" :text {substring(time, 0, 2)})
-      (label :class "clock-minute" :text {substring(time, 3, 2)}))))
+  (eventbox :timeout "5s"
+            :onhover "$HOME/.config/eww/scripts/bar-tooltip.sh clock >/dev/null 2>&1 &"
+            :onhoverlost "$HOME/.config/eww/scripts/bar-tooltip.sh hide >/dev/null 2>&1 &"
+    (button :class "clock"
+            :onclick "$HOME/.config/eww/scripts/toggle-popup.sh calendar-popup"
+      (box :orientation "v"
+           :class "clock-inner"
+           :space-evenly false
+        (label :class "clock-hour" :text {substring(time, 0, 2)})
+        (label :class "clock-minute" :text {substring(time, 3, 2)})))))
 
 ;; --------------------------- Componentes ----------------------------
 
@@ -243,7 +291,7 @@
          :valign "center"
          :spacing 10
       (label :class "control-icon brightness-icon" :text "󰃠")
-      (label :class "control-label" :text "Brilho")
+      (label :class "control-label" :text "Brightness")
       (box :hexpand true)
       (label :class "control-value" :text "${value}%"))
     (scale :class "brightness-slider"
@@ -266,10 +314,10 @@
          :valign "center"
          :spacing 10
       (button :class "mic-mute ${muted ? 'muted' : ''}"
-              :tooltip {muted ? "Microfone mudo" : "Microfone ativo"}
+              :tooltip {muted ? "Microphone muted" : "Microphone active"}
               :onclick "pactl set-source-mute @DEFAULT_SOURCE@ toggle"
         (label :class "mic-icon" :text {muted ? "󰍭" : "󰍬"}))
-      (label :class "control-label" :text "Microfone")
+      (label :class "control-label" :text "Microphone")
       (box :hexpand true)
       (label :class "control-value" :text "${volume}%"))
     (scale :class "mic-slider"
@@ -286,7 +334,7 @@
        :spacing 10
        :hexpand true
        :vexpand false
-    (popup-header :title "Áudio" :close "eww close audio-popup")
+    (popup-header :title "Audio" :close "eww close audio-popup")
     (box :orientation "v"
          :class "overview-card"
          :space-evenly false
@@ -309,13 +357,13 @@
                  :text "${system.audio.volume}%")
           (label :class "overview-hero-caption"
                  :xalign 0
-                 :text {system.audio.muted ? "Mudo" : "Ativo"})))
+                 :text {system.audio.muted ? "Muted" : "Active"})))
       (box :class "overview-separator")
       (box :orientation "h"
            :class "overview-row"
            :space-evenly false
            :spacing 8
-        (label :class "overview-label" :text "Dispositivo")
+        (label :class "overview-label" :text "Device")
         (box :hexpand true)
         (label :class "overview-value"
                :limit-width 28
@@ -337,7 +385,7 @@
       (button :class "popup-action"
               :hexpand true
               :onclick "pavucontrol >/dev/null 2>&1 &"
-        (label :text "󰓃  Equalizador")))))
+        (label :text "󰓃  Equalizer")))))
 
 ;; --------------------------- Now Playing -----------------------------
 
@@ -348,14 +396,14 @@
        :spacing 10
        :hexpand true
        :vexpand false
-    (popup-header :title "Reproduzindo" :close "eww close media-popup")
+    (popup-header :title "Now Playing" :close "eww close media-popup")
     (box :orientation "v"
          :class "media-empty"
          :space-evenly false
          :spacing 6
          :visible {media.active == false}
       (label :class "media-empty-icon" :text {media.bar_icon})
-      (label :class "media-empty-text" :text "Nenhuma mídia tocando"))
+      (label :class "media-empty-text" :text "No media playing"))
     (box :orientation "v"
          :class "media-card"
          :space-evenly false
@@ -403,7 +451,7 @@
       (button :class "popup-action media-switch"
               :visible {media.can_switch}
               :onclick "$HOME/.config/eww/scripts/media-control.sh cycle-player"
-        (label :text "Trocar player")))))
+        (label :text "Switch player")))))
 
 ;; ---------------------------- Bateria -------------------------------
 
@@ -427,7 +475,7 @@
        :spacing 8
        :hexpand true
        :vexpand true
-    (popup-header :title "Bateria" :close "eww close battery-popup")
+    (popup-header :title "Battery" :close "eww close battery-popup")
     (box :orientation "v"
          :class "battery-overview"
          :space-evenly false
@@ -446,14 +494,14 @@
              :class "battery-meta-row"
              :space-evenly false
              :spacing 8
-          (label :class "battery-meta-label" :text "Tempo Restante")
+          (label :class "battery-meta-label" :text "Time remaining")
           (box :hexpand true)
           (label :class "battery-meta-value" :text {system.battery.display.time}))
         (box :orientation "h"
              :class "battery-meta-row"
              :space-evenly false
              :spacing 8
-          (label :class "battery-meta-label" :text "Consumo")
+          (label :class "battery-meta-label" :text "Power draw")
           (box :hexpand true)
           (label :class "battery-meta-value" :text {system.battery.display.rate}))))
     (box :class "popup-separator")
@@ -492,7 +540,7 @@
        :spacing 10
        :hexpand true
        :vexpand true
-    (popup-header :title "Rede" :close "eww close network-popup")
+    (popup-header :title "Network" :close "eww close network-popup")
     (box :orientation "v"
          :class "overview-card"
          :space-evenly false
@@ -520,7 +568,7 @@
                  :limit-width 30
                  :tooltip {network.state.detail}
                  :text {network.state.detail}))))
-    (label :class "popup-section" :xalign 0 :text "Redes Wi-Fi")
+    (label :class "popup-section" :xalign 0 :text "Wi-Fi networks")
     (scroll :class "wifi-list-scroll"
             :vscroll true
             :hexpand true
@@ -553,9 +601,9 @@
          :spacing 8
       (button :class "popup-action"
               :onclick "nm-connection-editor >/dev/null 2>&1 &"
-        (label :text "Configurações"))
+        (label :text "Settings"))
       (box :hexpand true)
-      (label :class "popup-hint" :text "Clique para conectar"))))
+      (label :class "popup-hint" :text "Click to connect"))))
 
 ;; --------------------------- Calendário -----------------------------
 
@@ -566,7 +614,7 @@
        :spacing 10
        :hexpand true
        :vexpand false
-    (popup-header :title "Calendário" :close "eww close calendar-popup")
+    (popup-header :title "Calendar" :close "eww close calendar-popup")
     (box :orientation "v"
          :class "overview-card"
          :space-evenly false
@@ -589,7 +637,7 @@
                  :text {calendar_date.day})
           (label :class "overview-hero-caption"
                  :xalign 0
-                 :text "${calendar_date.weekday} · ${calendar_date.month} de ${calendar_date.year}"))))
+                 :text "${calendar_date.weekday} · ${calendar_date.month} ${calendar_date.year}"))))
     (calendar :class "calendar-widget"
               :show-heading true
               :show-day-names true

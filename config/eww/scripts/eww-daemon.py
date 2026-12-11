@@ -54,14 +54,14 @@ STATE_LABELS = {
 }
 
 STATE_TEXT = {
-    "charging": "Carregando",
-    "discharging": "Descarregando",
-    "fully-charged": "Cheia",
-    "pending-charge": "Aguardando carga",
-    "pending-discharge": "Aguardando descarga",
-    "empty": "Vazia",
-    "unknown": "Desconhecido",
-    "": "Desconhecido",
+    "charging": "Charging",
+    "discharging": "Discharging",
+    "fully-charged": "Full",
+    "pending-charge": "Pending charge",
+    "pending-discharge": "Pending discharge",
+    "empty": "Empty",
+    "unknown": "Unknown",
+    "": "Unknown",
 }
 
 
@@ -112,7 +112,7 @@ def fmt_rate(watts) -> str:
 
 
 def translate_state(state: str) -> str:
-    return STATE_TEXT.get(state, state or "Desconhecido")
+    return STATE_TEXT.get(state, state or "Unknown")
 
 
 def battery_visual(percent: int, state: str) -> tuple[str, str]:
@@ -155,7 +155,7 @@ class Daemon:
                 "present": False,
                 "display": {
                     "percent": 0,
-                    "state": "Desconhecido",
+                    "state": "Unknown",
                     "time": "--",
                     "rate": "--",
                     "icon": "󰂎",
@@ -375,7 +375,7 @@ class Daemon:
         for _path, props in self.battery_props.items():
             if not props.get("IsPresent", True):
                 continue
-            native = props.get("NativePath") or "Bateria"
+            native = props.get("NativePath") or "Battery"
             percent = int(props.get("Percentage") or 0)
             state_raw = STATE_LABELS.get(int(props.get("State") or 0), "unknown")
             if state_raw in ("charging", "pending-charge"):

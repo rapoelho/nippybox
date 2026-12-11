@@ -43,12 +43,12 @@ format_rate() {
 
 translate_state() {
     case "${1:-unknown}" in
-        charging) echo "Carregando" ;;
-        discharging) echo "Descarregando" ;;
-        fully-charged) echo "Cheia" ;;
-        pending-charge) echo "Aguardando carga" ;;
-        "Not charging" | not-charging) echo "Não carregando" ;;
-        unknown | "") echo "Desconhecido" ;;
+        charging) echo "Charging" ;;
+        discharging) echo "Discharging" ;;
+        fully-charged) echo "Full" ;;
+        pending-charge) echo "Pending charge" ;;
+        "Not charging" | not-charging) echo "Not charging" ;;
+        unknown | "") echo "Unknown" ;;
         *) echo "$1" ;;
     esac
 }
@@ -146,7 +146,7 @@ while IFS= read -r device; do
     state_raw="${state_raw:-unknown}"
     battery_visual "$pct" "$state_raw"
 
-    batteries_json+="${batteries_sep}{\"name\":\"$(json_escape "${name:-Bateria}")\",\"model\":\"$(json_escape "${model:-}")\",\"percent\":${pct},\"state\":\"$(json_escape "$(translate_state "$state_raw")")\",\"time\":\"$(json_escape "$(format_time "$time_raw")")\",\"rate\":\"$(json_escape "$(format_rate "$rate_raw")")\",\"icon\":\"$BAT_ICON\",\"class\":\"$BAT_CLASS\"}"
+    batteries_json+="${batteries_sep}{\"name\":\"$(json_escape "${name:-Battery}")\",\"model\":\"$(json_escape "${model:-}")\",\"percent\":${pct},\"state\":\"$(json_escape "$(translate_state "$state_raw")")\",\"time\":\"$(json_escape "$(format_time "$time_raw")")\",\"rate\":\"$(json_escape "$(format_rate "$rate_raw")")\",\"icon\":\"$BAT_ICON\",\"class\":\"$BAT_CLASS\"}"
     batteries_sep=","
 done < <(upower -e 2>/dev/null || true)
 

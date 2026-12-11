@@ -12,7 +12,7 @@ json_escape() {
 mapfile -t players < <(playerctl -l 2>/dev/null | grep -v '^playerctld$' || true)
 
 if [ "${#players[@]}" -eq 0 ]; then
-    printf '{"active":false,"player":"","player_label":"","players":[],"can_switch":false,"title":"","artist":"","album":"","status":"Stopped","status_label":"Parado","bar_icon":"\xef\xa2\x89","control_icon":"\xef\x81\x8b","prev_icon":"\xef\xa6\xad","next_icon":"\xef\xa6\xac","class":"stopped"}\n'
+    printf '{"active":false,"player":"","player_label":"","players":[],"can_switch":false,"title":"","artist":"","album":"","status":"Stopped","status_label":"Stopped","bar_icon":"\xef\xa2\x89","control_icon":"\xef\x81\x8b","prev_icon":"\xef\xa6\xad","next_icon":"\xef\xa6\xac","class":"stopped"}\n'
     exit 0
 fi
 
@@ -33,17 +33,17 @@ album=$(playerctl -p "$sel" metadata --format '{{album}}' 2>/dev/null | tr -d '\
 case "$status" in
     Playing)
         class="playing"
-        status_label="Tocando"
+        status_label="Playing"
         control_icon=$'\xef\x81\x8c' # pause (U+F04C)
         ;;
     Paused)
         class="paused"
-        status_label="Pausado"
+        status_label="Paused"
         control_icon=$'\xef\x81\x8b' # play (U+F04B)
         ;;
     *)
         class="stopped"
-        status_label="Parado"
+        status_label="Stopped"
         control_icon=$'\xef\x81\x8b' # play (U+F04B)
         ;;
 esac

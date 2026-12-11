@@ -63,13 +63,13 @@ while IFS=$'\t' read -r active signal ssid security; do
     [ "$active" = "1" ] && active_bool=true
 
     locked=false
-    security_label="Aberta"
+    security_label="Open"
     if [ -n "$security" ] && [ "$security" != "--" ]; then
         locked=true
         security_label="$security"
     fi
 
-    meta="${security_label} · Sinal ${signal}%"
+    meta="${security_label} · Signal ${signal}%"
     ssid64=$(printf '%s' "$ssid" | base64 | tr -d '\n')
 
     if [ "$active" = "1" ]; then
@@ -127,8 +127,8 @@ done < <(nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device status 2>/dev/null || t
 
 state_connected=false
 state_type="none"
-state_label="Desconectado"
-state_detail="Sem conexão ativa"
+state_label="Disconnected"
+state_detail="No active connection"
 state_icon="󰖪"
 state_class="disconnected"
 

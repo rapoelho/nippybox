@@ -21,9 +21,9 @@ refresh_bar() {
 # Conexão já salva
 if nmcli -t -f NAME connection show 2>/dev/null | grep -Fxq "$ssid"; then
     if nmcli connection up id "$ssid" >/dev/null 2>&1; then
-        notify "Conectado a $ssid"
+        notify "Connected to $ssid"
     else
-        notify "Falha ao conectar em $ssid"
+        notify "Failed to connect to $ssid"
     fi
     refresh_bar
     exit 0
@@ -32,9 +32,9 @@ fi
 # Rede aberta
 if [ "$locked" != "true" ]; then
     if nmcli device wifi connect "$ssid" >/dev/null 2>&1; then
-        notify "Conectado a $ssid"
+        notify "Connected to $ssid"
     else
-        notify "Falha ao conectar em $ssid"
+        notify "Failed to connect to $ssid"
     fi
     refresh_bar
     exit 0
@@ -43,16 +43,16 @@ fi
 # Rede protegida: senha via rofi/askpass
 pass_rasi="$HOME/.config/rofi/askpass.rasi"
 
-password=$(rofi -dmenu -theme "$pass_rasi" -password -p "Senha: $ssid" < /dev/null)
+password=$(rofi -dmenu -theme "$pass_rasi" -password -p "Password: $ssid" < /dev/null)
 status=$?
 
 [ "$status" -eq 0 ] || exit 0
 [ -n "$password" ] || exit 0
 
 if nmcli device wifi connect "$ssid" password "$password" >/dev/null 2>&1; then
-    notify "Conectado a $ssid"
+    notify "Connected to $ssid"
 else
-    notify "Falha ao conectar em $ssid"
+    notify "Failed to connect to $ssid"
 fi
 
 refresh_bar

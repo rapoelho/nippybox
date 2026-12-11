@@ -17,8 +17,8 @@ fi
 # Pipewire
 pipewire &
 
-## Polybar
-polybar -r &
+## Panel
+nippy-panel start &
 
 ## Clippy
 nippy-clippy-daemon &

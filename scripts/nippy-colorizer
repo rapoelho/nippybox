@@ -200,11 +200,9 @@ def update_system_files(shades, winner):
         print(f"[+] Colors successfully injected into {app_name}.")
 
     # Executa o re-load do Openbox apontando de forma assíncrona para a tela correta do Xorg (:0)
-    restart_polybar = ("killall -9 polybar 2>/dev/null || true; nohup polybar > /dev/null 2>&1 &")
     restart_dunst = ("killall -9 dunst 2>/dev/null || true; nohup dunst > /dev/null 2>&1 &")
 
     os.system("openbox --reconfigure")
-    os.system(restart_polybar)
     os.system(restart_dunst)
 
     accent = winner.capitalize()
@@ -212,11 +210,23 @@ def update_system_files(shades, winner):
 
     os.system(f"nippy-settings-set Gtk/ThemeName \"{theme_name}\"")
 
-    # Recarrega o Eww para aplicar a paleta gerada (se estiver rodando)
-    for _ in range(3):
-        if os.system("eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1") == 0:
-            break
-        time.sleep(0.3)
+    # Recarrega o painel ativo para aplicar a paleta gerada
+    panel = ""
+    config_path = os.path.expanduser("~/.config/nippybox/config")
+    if os.path.exists(config_path):
+        with open(config_path, "r") as f:
+            for line in f:
+                if line.startswith("panel="):
+                    panel = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    break
+
+    if panel == "eww":
+        for _ in range(3):
+            if os.system("eww ping >/dev/null 2>&1 && eww reload >/dev/null 2>&1") == 0:
+                break
+            time.sleep(0.3)
+    else:
+        os.system("nippy-panel start >/dev/null 2>&1 &")
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

@@ -143,44 +143,44 @@ killPanel () {
 }
 
 setPanel () {
-	cleanMargins
 	if [[ "$1" == "simple" ]]; then
 		sed -i 's|^panel=.*|panel=polybar|' "$configFile"
+		panel=polybar
 		runPanel simple
-		applyMargins
 	elif [[ "$1" == "modern" ]]; then
-		sed -i 's|^panel=.*|panel=polybar|' "$configFile"
+		sed -i 's|^panel=.*|panel=eww|' "$configFile"
+		panel=eww
 		runPanel modern
-		applyMargins
 	else
 		echo "ERROR: Invalid Panel"
+		return 1
 	fi
 }
 
 runPanel () {
 	killPanel
 	if [[ "$1" == "simple" ]]; then
-		polybar
-		applyMargins
-	elif [[ "$1" == "modern" ]]; then	
-		eww open bar
-		applyMargins
+		polybar -r &
+	elif [[ "$1" == "modern" ]]; then
+		eww open bar &
 	else
 		echo "ERROR: Invalid Panel"
+		return 1
 	fi
+	applyMargins
 }
 
 startPanel () {
 	killPanel
 	if [[ "$panel" == "polybar" ]]; then
-		polybar
-		applyMargins
-	elif [[ "$panel" == "eww" ]]; then	
-		eww open bar
-		applyMargins
+		polybar -r &
+	elif [[ "$panel" == "eww" ]]; then
+		eww open bar &
 	else
 		echo "ERROR: Invalid Panel"
+		return 1
 	fi
+	applyMargins
 }
 
 

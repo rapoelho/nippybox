@@ -1,13 +1,15 @@
 #!/bin/bash
 
+rPanel () {
+	nippy-panel start
+}
+
 rPolybar () {
-	killall polybar
-	polybar -r &
+	nippy-panel run simple
 }
 
 rEww () {
-	killall eww
-	eww open bar &
+	nippy-panel run modern
 }
 
 rWal () {
@@ -22,13 +24,15 @@ if [[ "$1" == "polybar" ]]; then
 	rPolybar
 elif [[ "$1" == "eww" ]]; then
 	rEww
+elif [[ "$1" == "panel" ]]; then
+	rPanel
 elif [[ "$1" == "wal" ]]; then
 	rWal
 elif [[ "$1" == "compositor" ]]; then
 	rCompositor
 elif [[ "$1" == "all" ]]; then
 	rWal
-	rPolybar
+	rPanel
 	rPlank
 	rCompositor
 fi

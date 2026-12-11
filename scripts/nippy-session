@@ -33,14 +33,4 @@ if [ -n "$keymap" ]; then
 	setxkbmap -layout "$keymap" "${layoutCmd[@]}"
 fi
 
-if [-n "$panel"]; then
-	if [[ "$panel" == "polybar" ]]; then
-		polybar -r &
-	elif [[ "$panel" == "eww" ]]; then
-		eww open bar &
-	fi
-else
-	polybar -r &
-fi
-
 
